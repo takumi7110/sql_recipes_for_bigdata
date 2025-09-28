@@ -79,3 +79,18 @@ GROUP BY u.user_id, r.product
 未購入の商品の結果に残すため、User to Item結果にLEFT JOINで購入数を結合後、アイテムが0またはNULLのアイテムに絞り込んで、ランキングを作成
 */
 -- すでに購入されているアイテムをフィルタするクエリ
+SELECT
+    p.user_id
+    ,p.product
+    ,p.score
+    ,ROW_NUMBER() OVER (PARTITION BY p.user_id ORDER BY p.score DESC) AS rank
+FROM related_user_base_products AS p
+    LEFT JOIN 
+        ratings AS r1
+        ON p.user_id = r1.user_id 
+        AND p.product = r1.product
+    WHERE 
+    -- 対象データがまだ買っていない商品に絞り込む
+    COALESCE(r1.purchase_count, 0) = 0
+ORDER BY p.user_id
+,
